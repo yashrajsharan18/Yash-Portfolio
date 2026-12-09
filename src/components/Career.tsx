@@ -1,36 +1,7 @@
-import { useEffect, useState } from "react";
 import { FaGithub } from "react-icons/fa";
 import "./styles/Career.css";
 
-const careerRoles = [
-  "Full Stack Dev",
-  "AI Engineer",
-  "GenAI Engineer",
-  "iOS Developer",
-];
-
 const Career = () => {
-  const [roleIndex, setRoleIndex] = useState(0);
-  const [isSliding, setIsSliding] = useState(false);
-
-  useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout>;
-    const interval = setInterval(() => {
-      setIsSliding(true);
-      timeoutId = setTimeout(() => {
-        setRoleIndex((prev) => (prev + 1) % careerRoles.length);
-        setIsSliding(false);
-      }, 800);
-    }, 3000);
-
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timeoutId);
-    };
-  }, []);
-
-  const nextRoleIndex = (roleIndex + 1) % careerRoles.length;
-
   return (
     <div className="career-section section-container" id="career">
       <div className="career-container">
@@ -65,82 +36,12 @@ const Career = () => {
           <div className="career-info-box">
             <div className="career-info-in">
               <div className="career-role">
-                <div className="career-role-rotator">
-                  <div className={`career-role-track ${isSliding ? "career-role-sliding" : ""}`}>
-                    <h4 className="career-role-item">{careerRoles[roleIndex]}</h4>
-                    <h4 className="career-role-item">{careerRoles[nextRoleIndex]}</h4>
-                  </div>
-                </div>
-                <h5>Self-Driven · Building & Shipping</h5>
-              </div>
-              <h3 className="career-date">
-                <span className="career-date-part">2024 -</span>
-                <span className="career-date-part">NOW</span>
-              </h3>
-            </div>
-            <div className="career-info-box-right">
-              <p>
-                Actively building expertise as a Full Stack Developer, GenAI Engineer, and iOS Developer. Crafting production-ready web systems with React, Next.js, Node.js, and Python, while engineering Generative AI pipelines — working with LLMs, LangChain, RAG architectures, prompt engineering, and fine-tuning. Continuously learning, writing code, and developing native iOS & macOS applications using Swift, SwiftUI, and low-latency Apple system APIs.
-              </p>
-              <div className="career-links">
-                <a
-                  href="https://github.com/omen18/IslandPet"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="career-link-badge"
-                >
-                  <FaGithub size={14} />
-                  IslandPet (iOS)
-                  <svg
-                    className="career-link-arrow"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="7" y1="17" x2="17" y2="7" />
-                    <polyline points="7 7 17 7 17 17" />
-                  </svg>
-                </a>
-                <a
-                  href="https://github.com/omen18/MacDeck"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="career-link-badge"
-                >
-                  <FaGithub size={14} />
-                  MacDeck (iOS/macOS)
-                  <svg
-                    className="career-link-arrow"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <line x1="7" y1="17" x2="17" y2="7" />
-                    <polyline points="7 7 17 7 17 17" />
-                  </svg>
-                </a>
-              </div>
-            </div>
-          </div>
-          <div className="career-info-box">
-            <div className="career-info-in">
-              <div className="career-role">
                 <h4>GSSoC Contributor</h4>
                 <h5>Open Source Track · AI Agent Track</h5>
               </div>
               <h3 className="career-date">
-                <span className="career-date-part">MAY 2025 -</span>
-                <span className="career-date-part">NOW</span>
+                <span className="career-date-part">MAY -</span>
+                <span className="career-date-part">NOV 2026</span>
               </h3>
             </div>
             <div className="career-info-box-right">

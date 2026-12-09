@@ -11,7 +11,6 @@ import Work from "./Work";
 import Exploring from "./Exploring";
 import AskYash from "./AskYash";
 import GithubHeatmap from "./GithubHeatmap";
-import OpenTo from "./OpenTo";
 import HaveQuestion from "./HaveQuestion";
 import setSplitText from "./utils/splitText";
 import ImpactMarquee from "./ImpactMarquee";
@@ -121,7 +120,6 @@ const MainContainer = ({ children }: PropsWithChildren) => {
             <GithubHeatmap />
             <Exploring />
             <AskYash />
-            <OpenTo />
             <HaveQuestion />
             <Contact />
           </div>

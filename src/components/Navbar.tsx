@@ -21,7 +21,6 @@ const navTabs: NavTab[] = [
   { id: "techstack", label: "Tech Stack", href: "#techstack" },
   { id: "github-heatmap", label: "GitHub Heatmap", href: "#github-heatmap" },
   { id: "askyash", label: "Ask Yash.Exe", href: "#askyash" },
-  { id: "opento", label: "Open To Work", href: "#opento" },
   { id: "contact", label: "Contact", href: "#contact" },
 ];
 
@@ -300,15 +299,14 @@ const Navbar = () => {
       triggers.push(landingTrigger);
     }
 
-    // Section triggers for About, Experience, Work, TechStack, GitHub Heatmap, askyash, Open To Work, Contact
+    // Section triggers for About, Experience, Work, TechStack, GitHub Heatmap, askyash, Contact
     const sectionConfigs = [
       { id: "about", selector: "#about", endTrigger: "#career", start: "top 50%", end: "top 50%" },
       { id: "career", selector: "#career", endTrigger: "#work", start: "top 50%", end: "top 50%" },
       { id: "work", selector: "#work", endTrigger: isDesktopView ? "#techstack" : "#github-heatmap", start: "top 50%", end: "top 50%" },
       ...(isDesktopView ? [{ id: "techstack", selector: "#techstack", endTrigger: "#github-heatmap", start: "top 50%", end: "top 50%" }] : []),
       { id: "github-heatmap", selector: "#github-heatmap", endTrigger: "#askyash", start: "top 50%", end: "top 50%" },
-      { id: "askyash", selector: "#askyash", endTrigger: "#opento", start: "top 50%", end: "top 50%" },
-      { id: "opento", selector: "#opento", endTrigger: "#contact", start: "top 50%", end: "top 80%" },
+      { id: "askyash", selector: "#askyash", endTrigger: "#contact", start: "top 50%", end: "top 80%" },
       { id: "contact", selector: "#contact", endTrigger: undefined, start: "top 80%", end: "max" },
     ];
 

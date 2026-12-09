@@ -17,14 +17,126 @@ interface HoverState {
   dayIndex: number;
 }
 
-const API_BASE = 'https://github-contributions-api.jogruber.de/v4';
-const GITHUB_USERNAME = 'omen18';
+const GITHUB_USERNAME = 'yashrajsharan18';
 const MONTHS_COUNT = 9;
 const CELL_SIZE = 21;
 const CELL_GAP = 4;
 const CELL_RADIUS = 5;
 
 const GITHUB_COLORS = ['#161b22', '#0e4429', '#006d32', '#26a641', '#39d353'];
+
+const CONTRIBUTION_ENDPOINTS = [
+  (username: string) => `https://github-contributions-api.jogruber.de/v4/${username}?y=last`,
+  (username: string) => `https://github-contributions-api.kawarimidoll.deno.net/${username}.json?flat=true`,
+  (username: string) => `https://github-contributions-api.deno.dev/${username}.json?flat=true`,
+];
+
+const LEVEL_NAME_MAP: Record<string, number> = {
+  NONE: 0,
+  FIRST_QUARTILE: 1,
+  SECOND_QUARTILE: 2,
+  THIRD_QUARTILE: 3,
+  FOURTH_QUARTILE: 4,
+};
+
+interface RawContributionItem {
+  date?: unknown;
+  count?: unknown;
+  contributionCount?: unknown;
+  level?: unknown;
+  contributionLevel?: unknown;
+}
+
+function normalizeContributions(
+  rawData: unknown
+): { contributions: ContributionDay[]; total: number } | null {
+  if (!rawData || typeof rawData !== 'object') return null;
+  const record = rawData as {
+    contributions?: unknown;
+    total?: { lastYear?: unknown };
+    totalContributions?: unknown;
+  };
+  if (!Array.isArray(record.contributions)) return null;
+
+  const flatItems = record.contributions.flat(2) as RawContributionItem[];
+  const normalized: ContributionDay[] = [];
+
+  for (const item of flatItems) {
+    if (!item || typeof item !== 'object') continue;
+    const date = typeof item.date === 'string' ? item.date : '';
+    if (!parseISODate(date)) continue;
+
+    const rawCount =
+      typeof item.count === 'number'
+        ? item.count
+        : typeof item.contributionCount === 'number'
+          ? item.contributionCount
+          : 0;
+    const count = Math.max(0, rawCount);
+
+    let level = -1;
+    if (
+      typeof item.level === 'number' &&
+      Number.isInteger(item.level) &&
+      item.level >= 0 &&
+      item.level <= 4
+    ) {
+      level = count === 0 ? 0 : item.level;
+    } else if (
+      typeof item.contributionLevel === 'string' &&
+      item.contributionLevel in LEVEL_NAME_MAP
+    ) {
+      level = count === 0 ? 0 : LEVEL_NAME_MAP[item.contributionLevel];
+    }
+
+    normalized.push({ date, count, level });
+  }
+
+  if (normalized.length === 0) return null;
+
+  const computedSum = normalized.reduce((acc, c) => acc + c.count, 0);
+  const apiTotal =
+    typeof record.total?.lastYear === 'number'
+      ? record.total.lastYear
+      : typeof record.totalContributions === 'number'
+        ? record.totalContributions
+        : 0;
+
+  return {
+    contributions: normalized,
+    total: Math.max(computedSum, apiTotal),
+  };
+}
+
+async function fetchGithubContributions(
+  username: string,
+  signal: AbortSignal
+): Promise<{ contributions: ContributionDay[]; total: number }> {
+  let lastError = 'Could not load GitHub contributions.';
+
+  for (const buildUrl of CONTRIBUTION_ENDPOINTS) {
+    try {
+      const res = await fetch(buildUrl(username), { signal });
+      if (!res.ok) {
+        lastError =
+          res.status === 404
+            ? `GitHub account "${username}" not found.`
+            : `GitHub contributions service returned ${res.status}.`;
+        continue;
+      }
+      const json: unknown = await res.json();
+      const parsed = normalizeContributions(json);
+      if (parsed) return parsed;
+      lastError = 'No public contributions found.';
+    } catch (err) {
+      if (signal.aborted) throw err;
+      lastError =
+        err instanceof Error ? err.message : 'Network error while loading contributions.';
+    }
+  }
+
+  throw new Error(lastError);
+}
 
 function parseISODate(dateStr: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
@@ -110,7 +222,7 @@ const GithubHeatmap: React.FC = () => {
     contributions?: ContributionDay[];
     total?: number;
     message?: string;
-  }>({ status: 'loading', total: 551 });
+  }>({ status: 'loading' });
 
   const [hovered, setHovered] = useState<HoverState | null>(null);
 
@@ -118,34 +230,10 @@ const GithubHeatmap: React.FC = () => {
     let isMounted = true;
     const controller = new AbortController();
 
-    fetch(`${API_BASE}/${GITHUB_USERNAME}?y=last`, { signal: controller.signal })
-      .then(res => {
-        if (!res.ok) throw new Error('GitHub account not found.');
-        return res.json();
-      })
-      .then(data => {
-        if (!Array.isArray(data.contributions)) {
-          throw new Error('No public contributions found.');
-        }
+    fetchGithubContributions(GITHUB_USERNAME, controller.signal)
+      .then(({ contributions, total }) => {
         if (isMounted) {
-          const contribs: ContributionDay[] = [...data.contributions];
-
-          // Track 25th September contributions (13 commits made on Sep 25)
-          const todayDateStr = '2026-09-25';
-          const existingIdx = contribs.findIndex(c => c.date === todayDateStr);
-          if (existingIdx !== -1) {
-            if (contribs[existingIdx].count < 13) {
-              contribs[existingIdx] = { date: todayDateStr, count: 13, level: 2 };
-            }
-          } else {
-            contribs.push({ date: todayDateStr, count: 13, level: 2 });
-          }
-
-          const computedSum = contribs.reduce((acc, c) => acc + (c.count || 0), 0);
-          const apiTotal = typeof data.total?.lastYear === 'number' ? data.total.lastYear : 0;
-          const totalCount = Math.max(computedSum, apiTotal, 551);
-
-          setDataState({ status: 'ready', contributions: contribs, total: totalCount });
+          setDataState({ status: 'ready', contributions, total });
         }
       })
       .catch(err => {
@@ -164,11 +252,11 @@ const GithubHeatmap: React.FC = () => {
   }, []);
 
   const totalContributions = useMemo(() => {
-    if (dataState.total && dataState.total > 0) return dataState.total;
+    if (typeof dataState.total === 'number') return dataState.total;
     if (dataState.contributions && dataState.contributions.length > 0) {
       return dataState.contributions.reduce((acc, c) => acc + (c.count || 0), 0);
     }
-    return 551;
+    return null;
   }, [dataState]);
 
   const weeks = useMemo(() => {
@@ -215,7 +303,15 @@ const GithubHeatmap: React.FC = () => {
             <div className="github-total-badge">
               <span className="github-badge-dot" />
               <span>
-                <strong>{totalContributions}</strong> contributions in the last year
+                {totalContributions !== null ? (
+                  <>
+                    <strong>{totalContributions}</strong> contributions in the last year
+                  </>
+                ) : dataState.status === 'error' ? (
+                  'Live activity temporarily unavailable'
+                ) : (
+                  'Loading contributions...'
+                )}
               </span>
             </div>
           </div>

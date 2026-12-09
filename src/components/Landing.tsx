@@ -12,16 +12,20 @@ const Landing = ({ children }: PropsWithChildren) => {
   const [isSliding, setIsSliding] = useState(false);
 
   useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout>;
     const interval = setInterval(() => {
       setIsSliding(true);
 
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         setCurrentIndex((prev) => (prev + 1) % roles.length);
         setIsSliding(false);
       }, 600);
     }, 3200);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   const nextIndex = (currentIndex + 1) % roles.length;
@@ -39,7 +43,7 @@ const Landing = ({ children }: PropsWithChildren) => {
             </h1>
           </div>
           <div className="landing-info">
-            <h3>A <span>Creative</span></h3>
+            <h3>A</h3>
             <div className="role-rotator">
               <div className={`role-track ${isSliding ? "role-sliding" : ""}`}>
                 <div className="role-item">{roles[currentIndex]}</div>
