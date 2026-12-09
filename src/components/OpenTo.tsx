@@ -25,7 +25,8 @@ import "./styles/OpenTo.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const WEB3FORMS_ACCESS_KEY = "faef0e2c-f255-47a6-bfa7-f084f0ea0ef9";
+const WEB3FORMS_ACCESS_KEY = "5e2bcd94-0674-4224-9ae7-e7f122c540b7";
+const CONTACT_EMAIL = "yashrajsharan2006@gmail.com";
 
 // Audio Synthesis for tactile micro-interactions (pure Web Audio API)
 const playSound = (type: "hover" | "click" | "select" | "celebrate") => {
@@ -230,6 +231,7 @@ const OpenTo = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   // GSAP Entrance Animation
@@ -335,6 +337,7 @@ const OpenTo = () => {
       message: `Hi Yash,\n\nI saw your work on ${role.title} and would like to discuss potential collaboration and opportunities with you.`,
     }));
     setFormSubmitted(false);
+    setSubmitError(null);
     setIsConnectModalOpen(true);
   };
 
@@ -355,51 +358,83 @@ const OpenTo = () => {
     setFormData((prev) => ({ ...prev, projectType: type }));
   };
 
-  const handleConnectSubmit = async (e: FormEvent) => {
+  const handleConnectSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (audioEnabled) playSound("click");
+
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedMessage = formData.message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
+      setSubmitError("Please fill in your name, email, and message before sending.");
+      return;
+    }
+
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
+      const cleanProjectType = formData.projectType.replace(/^[^\w]+/u, "").trim();
+      const resolvedSubject =
+        formData.subject.trim() || `Inquiry for ${targetRoleForConnect?.title || cleanProjectType}`;
+
+      const payload = new FormData(e.currentTarget);
+      payload.set("access_key", WEB3FORMS_ACCESS_KEY);
+      payload.set("name", trimmedName);
+      payload.set("email", trimmedEmail);
+      payload.set("from_name", "Yash Raj Sharan Portfolio");
+      payload.set("subject", resolvedSubject);
+      payload.set("replyto", trimmedEmail);
+      payload.set("project_type", cleanProjectType);
+      payload.set("target_role", targetRoleForConnect?.title || "Open Opportunity");
+      payload.set("message", trimmedMessage);
+
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
-          name: formData.name,
-          email: formData.email,
-          project_type: formData.projectType,
-          target_role: targetRoleForConnect?.title || "Open Opportunity",
-          subject: formData.subject || `Inquiry for ${targetRoleForConnect?.title}`,
-          message: formData.message,
-          from_name: "Yash's Portfolio - Open To Work Inquiry",
-        }),
+        body: payload,
       });
 
-      const result = await response.json();
-      if (result.success) {
+      const rawText = await response.text();
+      let result: { success?: boolean; message?: string } = {};
+      try {
+        result = JSON.parse(rawText) as { success?: boolean; message?: string };
+      } catch {
+        result = {
+          success: false,
+          message: `Unexpected server response (HTTP ${response.status})`,
+        };
+      }
+
+      if (response.ok && result.success) {
         if (audioEnabled) playSound("celebrate");
         setIsSubmitting(false);
         setFormSubmitted(true);
       } else {
-        if (audioEnabled) playSound("celebrate");
+        console.error("Web3Forms error response:", response.status, result);
         setIsSubmitting(false);
-        setFormSubmitted(true);
+        const apiMsg = result.message ? ` (${result.message})` : "";
+        setSubmitError(
+          `Couldn't send message${apiMsg}. Please email ${CONTACT_EMAIL} directly.`
+        );
       }
-    } catch {
-      if (audioEnabled) playSound("celebrate");
+    } catch (err) {
+      console.error("Web3Forms network error:", err);
       setIsSubmitting(false);
-      setFormSubmitted(true);
+      setSubmitError(
+        `Network error reaching Web3Forms. Please email ${CONTACT_EMAIL} directly.`
+      );
     }
   };
 
   const handleCopyEmail = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (audioEnabled) playSound("click");
-    navigator.clipboard.writeText("yashrajsharan2006@gmail.com");
+    navigator.clipboard.writeText(CONTACT_EMAIL);
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2400);
   };
@@ -654,6 +689,14 @@ const OpenTo = () => {
 
               {!formSubmitted ? (
                 <form className="neo-connect-form" onSubmit={handleConnectSubmit}>
+                  <input
+                    type="checkbox"
+                    name="botcheck"
+                    style={{ display: "none" }}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
                   <p className="neo-modal-subtext">
                     Direct inquiry for <strong>{targetRoleForConnect.title}</strong>. Fill out
                     this quick form to discuss projects, hackathons, or opportunities.
@@ -749,6 +792,22 @@ const OpenTo = () => {
                     />
                   </div>
 
+                  {submitError && (
+                    <div
+                      role="alert"
+                      style={{
+                        color: "#fca5a5",
+                        fontSize: "0.9rem",
+                        padding: "0.75rem 1rem",
+                        borderRadius: "8px",
+                        border: "1px solid rgba(248, 113, 113, 0.35)",
+                        background: "rgba(127, 29, 29, 0.25)",
+                      }}
+                    >
+                      {submitError}
+                    </div>
+                  )}
+
                   {/* Form Footer & Submit Button */}
                   <div className="neo-modal-footer">
                     <div className="neo-direct-social-pills">
@@ -759,7 +818,7 @@ const OpenTo = () => {
                         title="Copy direct email"
                       >
                         {copiedEmail ? <FiCheck /> : <FiCopy />}
-                        <span>{copiedEmail ? "Copied Email!" : "yashrajsharan2006@gmail.com"}</span>
+                        <span>{copiedEmail ? "Copied Email!" : CONTACT_EMAIL}</span>
                       </button>
                       <a
                         href="https://www.linkedin.com/in/yashraj10/"

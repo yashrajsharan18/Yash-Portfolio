@@ -28,7 +28,7 @@ import "./styles/HaveQuestion.css";
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
 // Web3Forms Configuration (Direct Email Forwarding)
-const WEB3FORMS_ACCESS_KEY = "faef0e2c-f255-47a6-bfa7-f084f0ea0ef9";
+const WEB3FORMS_ACCESS_KEY = "5e2bcd94-0674-4224-9ae7-e7f122c540b7";
 const CONTACT_EMAIL = "yashrajsharan2006@gmail.com";
 
 // Subtle Web Audio API synthesis for tactile micro-interactions
@@ -453,7 +453,20 @@ const HaveQuestion = () => {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (audioEnabled) playSound("click");
+
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedMessage = formData.message.trim();
+
+    if (!trimmedName || !trimmedEmail || !trimmedMessage) {
+      setSubmitError(
+        "Please fill in your name, email, and message before sending."
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -465,31 +478,46 @@ const HaveQuestion = () => {
         formData.subject.trim() ||
         `Portfolio Inquiry: ${targetRole?.title || cleanOpportunityType}`;
 
-      // Official Web3Forms FormData submission (avoids CORS preflight & header issues)
+      // Official Web3Forms FormData submission (browser sets multipart boundary; avoids CORS preflight)
       const payload = new FormData(e.currentTarget);
       payload.set("access_key", WEB3FORMS_ACCESS_KEY);
-      payload.set("from_name", "Yash's Portfolio - Contact Form");
+      payload.set("name", trimmedName);
+      payload.set("email", trimmedEmail);
+      payload.set("from_name", "Yash Raj Sharan Portfolio");
       payload.set("subject", resolvedSubject);
-      payload.set("replyto", formData.email.trim());
+      payload.set("replyto", trimmedEmail);
       payload.set("opportunity_type", cleanOpportunityType);
       payload.set("target_role", targetRole?.title || "General Inquiry");
+      payload.set("message", trimmedMessage);
 
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
+        headers: {
+          Accept: "application/json",
+        },
         body: payload,
       });
 
-      const result = (await response.json()) as {
-        success?: boolean;
-        message?: string;
-      };
+      const rawText = await response.text();
+      let result: { success?: boolean; message?: string } = {};
+      try {
+        result = JSON.parse(rawText) as {
+          success?: boolean;
+          message?: string;
+        };
+      } catch {
+        result = {
+          success: false,
+          message: `Unexpected server response (HTTP ${response.status})`,
+        };
+      }
 
       if (response.ok && result.success) {
         if (audioEnabled) playSound("celebrate");
         setIsSubmitting(false);
         setSubmitted(true);
       } else {
-        console.error("Web3Forms error response:", result);
+        console.error("Web3Forms error response:", response.status, result);
         setIsSubmitting(false);
         const apiMsg = result.message ? ` (${result.message})` : "";
         setSubmitError(
