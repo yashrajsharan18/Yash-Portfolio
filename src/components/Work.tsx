@@ -157,6 +157,27 @@ const projectsList: Project[] = [
     ],
     link: "https://github.com/omen18/NeuraVoice",
     liveLink: "https://neura-voice.vercel.app/"
+  },
+  {
+    title: "StudyNest",
+    subtitle: "Native SwiftUI iOS App for NIOS Independent & Home-Learning Families",
+    category: "iOS Development & EdTech",
+    tools: "Swift, SwiftUI, iOS 18 SDK, @Observable, UserDefaults, Dynamic Type, VoiceOver, NIOS Curriculum",
+    images: [
+      "/images/studynest_home.jpg",
+      "/images/studynest_progress.jpg",
+      "/images/studynest_gather.jpg",
+      "/images/studynest_community.jpg",
+      "/images/studynest_chats.jpg",
+      "/images/studynest_onboarding_schedule.jpg",
+      "/images/studynest_onboarding_community.jpg",
+      "/images/studynest_onboarding_discover.jpg",
+      "/images/studynest_auth.jpg",
+      "/images/studynest_profile_setup.jpg",
+      "/images/studynest_schedule_setup.jpg",
+      "/images/studynest_spotlight.jpg"
+    ],
+    link: "https://github.com/yashrajsharan18/StudyNest"
   }
 ];
 
